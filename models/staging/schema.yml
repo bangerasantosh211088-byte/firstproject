@@ -1,0 +1,108 @@
+version: 2
+
+sources:
+  - name: raw
+    database: wriskdb
+    schema: wriskdbrawproposals
+    tables:
+      - name: proposals
+      - name: quotes
+      - name: decline_reasons
+      - name: transactions
+
+models:
+  - name: stg_proposals
+    description: "Cleaned proposals data - one row per customer journey"
+    columns:
+      - name: proposal_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: drop_out_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['page_1', 'page_2', 'page_3', 'completed_form']
+      - name: brand
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['QuickQuote', 'ClassicCover', 'DriveSafe']
+      - name: user_age
+        tests:
+          - not_null
+
+  - name: stg_quotes
+    description: "Cleaned quotes - one row per insurer response per proposal"
+    columns:
+      - name: quote_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: proposal_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_proposals')
+                field: proposal_id
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Quoted', 'Declined']
+      - name: insurer_name
+        tests:
+          - not_null
+
+  - name: stg_decline_reasons
+    description: "Decline reasons - one row per reason per declined quote"
+    columns:
+      - name: decline_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: quote_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_quotes')
+                field: quote_id
+      - name: reason_code
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['HIGH_RISK_POSTCODE', 'USER_UNDERAGE', 'VEHICLE_VALUE', 'LICENSE_POINTS', 'CLAIMS_HISTORY']
+
+  - name: stg_transactions
+    description: "Monthly premium payments - one row per payment attempt"
+    columns:
+      - name: transaction_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: quote_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_quotes')
+                field: quote_id
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Success', 'Failed']
+      - name: amount
+        tests:
+          - not_null
