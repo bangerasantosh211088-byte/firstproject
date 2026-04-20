@@ -15,5 +15,5 @@ SELECT
         ELSE '51+'
     END                                  AS user_age_band,
     postcode,
-    drop_out_status = 'completed_form'   AS is_form_completed
+    CASE WHEN drop_out_status = 'completed_form' THEN TRUE ELSE FALSE END AS is_form_completed
 FROM `wriskdb.wriskdbrawproposals.proposals`
